@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cash Book</title>
+<title>House</title>
 <meta name="theme-color" content="#2F4256">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Cash Book">
+<meta name="apple-mobile-web-app-title" content="House">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -380,13 +380,32 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+/* House */
+.book-seg button { padding: 7px 14px; }
+.link-note { margin: 0; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--mist); border-left: 3px solid var(--marigold); font-size: 14px; color: var(--ink); }
+.from-chip { border-color: var(--rule); color: var(--ink-soft); background: var(--mist); }
+.cat-note { margin: 0 0 10px; }
+.open-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 10px; }
+.open-row label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.mem-ops { display: flex; align-items: center; gap: 4px; flex: none; }
+.mem-ops .switch { padding: 0 4px; }
+.mem-add { display: grid; grid-template-columns: 1fr 100px auto; gap: 8px; margin-top: 12px; }
+.mem-add input[type=password] { width: 100%; min-height: var(--ctl-h); padding: 10px 12px; border: 1px solid #C9CED6; border-radius: var(--r-ctl); background: var(--paper); font-size: 16px; }
+.btn.sm { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+.connect select { height: 56px; font-size: 18px; border-color: transparent; }
+.connect input[type=password] { width: 100%; height: 60px; border: 1px solid transparent; border-radius: var(--r-ctl); background: var(--paper); color: var(--ink);
+  font-family: var(--num); font-size: 26px; font-weight: 700; letter-spacing: 10px; text-align: center; }
+@media (max-width: 420px) {
+  .open-row { grid-template-columns: 1fr 1fr; } .open-row .btn { grid-column: 1 / -1; }
+  .mem-add { grid-template-columns: 1fr 1fr; } .mem-add .btn { grid-column: 1 / -1; }
+}
 </style>
 </head>
 <body>
 <div id="busy" aria-hidden="true"></div>
 <div class="app">
   <nav class="nav" aria-label="Sections">
-    <div class="brand brand-side">Cash Book<small id="sideSub"></small></div>
+    <div class="brand brand-side"><span id="sideName">House</span><small id="sideSub"></small></div>
     <button data-view="dash" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/></svg><span>Dashboard</span></button>
     <button data-view="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h6"/></svg><span>Ledger</span></button>
     <button data-view="txns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5"/></svg><span>Transactions</span></button>
@@ -395,8 +414,9 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
 
   <main>
     <div class="top" id="top">
-      <div class="brand">Cash Book<small id="topSub">Loading…</small></div>
+      <div class="brand"><span id="topName">House</span><small id="topSub">Loading…</small></div>
       <div class="top-r">
+        <div class="seg book-seg" role="radiogroup" aria-label="Book"><button data-book="mine" role="radio" aria-checked="true" class="on">Mine</button><button data-book="house" role="radio" aria-checked="false">House</button></div>
         <select class="period-pick" id="period" aria-label="Period"></select>
       </div>
     </div>
@@ -493,6 +513,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
             <label for="desc">Description</label>
             <input type="text" id="desc" placeholder="What was it for?">
           </div>
+          <div class="field"><p class="link-note hidden" id="linkNote" aria-live="polite"></p></div>
           <div class="field hidden" id="recovField">
             <div class="recov-note">Recoverable head: this money is to be recovered or paid back</div>
           </div>
@@ -561,27 +582,24 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     <!-- Settings -->
     <section id="v-settings" class="hidden">
       <div class="crumb"><button type="button" id="setBack"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m14.5 6-6 6 6 6"/></svg>Categories</button></div>
-      <div class="sec">
-        <h2>Statement</h2>
-        <ul class="set-list">
-          <li><div class="txt"><b>Show sub-heads</b><small>List sub-heads under each head on the Summary and in the PDF.</small></div>
-            <button class="switch" role="switch" aria-checked="false" data-set="showSubs" aria-label="Show sub-heads"><span class="knob"></span></button></li>
-          <li><div class="txt"><b>Hide empty heads</b><small>Leave out heads with nothing in cash this period. Payment modes with no non-cash debits are left out too.</small></div>
-            <button class="switch" role="switch" aria-checked="false" data-set="hideHeads" aria-label="Hide empty heads"><span class="knob"></span></button></li>
-          <li><div class="txt"><b>Hide empty sub-heads</b><small>Leave out sub-heads with nothing in cash this period. Needs Show sub-heads.</small></div>
-            <button class="switch" role="switch" aria-checked="false" data-set="hideSubs" aria-label="Hide empty sub-heads"><span class="knob"></span></button></li>
-          <li><div class="txt"><b>Hide recoverable heads</b><small>Leave the recoverable heads out of the Summary and the PDF. Their net shows as one line, Recoverables (net), so the totals and cash in hand still add up.</small></div>
-            <button class="switch" role="switch" aria-checked="false" data-set="hideRecov" aria-label="Hide recoverable heads"><span class="knob"></span></button></li>
-        </ul>
+      <div class="sec" id="openSec">
+        <h2>Starting cash</h2>
+        <p class="note" id="openNote"></p>
+        <div class="open-row">
+          <label>Cash in hand<input type="text" inputmode="decimal" id="openAmt" placeholder="₹ 0"></label>
+          <label>On<input type="date" id="openDate"></label>
+          <button class="btn ink" id="openSave">Save</button>
+        </div>
       </div>
-      <div class="sec">
-        <h2>PDF</h2>
-        <ul class="set-list">
-          <li><div class="txt"><b>List the entries</b><small>Add every entry of the period on a separate page after the statement: date, head, description and amount. Non-cash entries also show their payment mode.</small></div>
-            <button class="switch" role="switch" aria-checked="false" data-set="pdfTxns" aria-label="List the entries in the PDF"><span class="knob"></span></button></li>
-          <li><div class="txt"><b>Leave out non-cash payments</b><small>Drop the Non-cash debits table from the statement and the non-cash entries from the list. The Summary sheet keeps them.</small></div>
-            <button class="switch" role="switch" aria-checked="false" data-set="pdfHideNonCash" aria-label="Leave out non-cash payments in the PDF"><span class="knob"></span></button></li>
-        </ul>
+      <div class="sec hidden" id="memSec">
+        <h2>Members</h2>
+        <p class="note">Each member signs in with their name and PIN. A member's own book is private: you see only what they record with the House or send you.</p>
+        <ul class="set-list" id="memList"></ul>
+        <div class="mem-add">
+          <input type="text" id="memName" placeholder="Name" aria-label="New member's name">
+          <input type="password" id="memPin" inputmode="numeric" maxlength="6" placeholder="PIN" aria-label="New member's PIN" autocomplete="new-password">
+          <button class="btn ink" id="memAdd">Add member</button>
+        </div>
       </div>
     </section>
 
@@ -598,13 +616,14 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
           <input type="text" id="newHead" placeholder="New head" aria-label="New name">
           <button class="btn ink" id="addHead">Add</button>
         </div>
+        <p class="note cat-note" id="catNote"></p>
         <ul class="hlist" id="hlist"></ul>
       </div>
       <div class="sec">
-        <h2>Statement and audit</h2>
+        <h2>Audit and settings</h2>
         <div class="actions">
           <div class="act-row">
-            <button class="btn quiet" id="pdfBtn">Generate PDF of this period</button>
+            <button class="btn quiet hidden" id="pdfBtn">Generate PDF of this period</button>
             <button class="icon-btn set-btn" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
           </div>
           <button class="btn ink" id="auditBtn">Send for audit</button>
@@ -614,8 +633,8 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
       <div class="sec">
         <h2>This phone</h2>
         <div class="phone-row">
-          <span>Connected to your cash book. Disconnect it if you lose the phone or give it away.</span>
-          <button class="btn quiet" id="unpairBtn">Disconnect this phone</button>
+          <span>Signed in as <b id="meName"></b>. Sign out if you lose the phone or give it away.</span>
+          <button class="btn quiet" id="unpairBtn">Sign out</button>
         </div>
       </div>
     </section>
@@ -638,12 +657,12 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
 
 <div class="connect hidden" id="connect" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
   <form class="connect-box" id="connectForm" autocomplete="off" novalidate>
-    <div class="connect-mark" aria-hidden="true">₹</div>
-    <h1 id="connectTitle">Connect your cash book</h1>
-    <p>On your computer, open the Cash Book sheet and choose <b>Finance ▸ Connect phone app…</b>. Type the code it shows.</p>
-    <input type="text" id="pairCode" placeholder="ABCD-EFGH" maxlength="9" autocapitalize="characters" autocorrect="off" spellcheck="false"
-      autocomplete="one-time-code" aria-label="Connection code">
-    <button type="submit" class="btn primary" id="pairBtn">Connect</button>
+    <div class="connect-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg></div>
+    <h1 id="connectTitle">Sign in to House</h1>
+    <p>Choose your name and type your PIN. This phone stays signed in until you sign out.</p>
+    <select id="signName" aria-label="Your name"></select>
+    <input type="password" id="signPin" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="current-password" aria-label="PIN">
+    <button type="submit" class="btn primary" id="pairBtn">Sign in</button>
     <p class="connect-msg" id="connectMsg" role="alert"></p>
   </form>
 </div>
@@ -665,19 +684,25 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
   };
 
   // ---------- server ----------
-  // Each request is posted to the Apps Script web app (window.CASHBOOK_API, set in config.js) with the session token
+  // Each request is posted to the Apps Script web app (window.HOUSE_API, set in config.js) with the session token
   // this phone got when it was connected. The preview stand-in provides google.script.run instead.
-  var API = String(window.CASHBOOK_API || '');
-  var SESSION = 'cashbook.session';
-  var local = !!(window.google && google.script && google.script.run);
-  function stored(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+  var API = String(window.HOUSE_API || '');
+  var SESSION = 'house.session';
+  var local = false; // the House app always posts (the preview answers posts itself)
+  // storage can be blocked (private mode): then this page keeps the values until it is closed
+  var MEM = {};
+  function stored(k) { try { var v = localStorage.getItem(k); return v == null && k in MEM ? MEM[k] : v; } catch (e) { return k in MEM ? MEM[k] : null; } }
+  function store(k, v) { if (v == null) delete MEM[k]; else MEM[k] = v; try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
   function post(body) {
+    if (window.HOUSE_LOCAL_POST) return window.HOUSE_LOCAL_POST(body).then(function (o) {
+      if (!o.ok) { var err = new Error(o.error || 'Something went wrong.'); err.auth = !!o.auth; throw err; }
+      return o.result;
+    });
     if (!/^https:\/\/script\.google\.com\//.test(API)) return Promise.reject(new Error('The app is not set up yet: put the script address in config.js.'));
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
       .then(function (r) { return r.text(); }, function () { throw new Error('No connection. Check your internet and try again.'); })
       .then(function (t) {
-        var o; try { o = JSON.parse(t); } catch (e) { throw new Error('Your cash book did not answer properly. Try again in a moment.'); }
+        var o; try { o = JSON.parse(t); } catch (e) { throw new Error('The House sheet did not answer properly. Try again in a moment.'); }
         if (!o.ok) { var err = new Error(o.error || 'Something went wrong.'); err.auth = !!o.auth; throw err; }
         return o.result;
       });
@@ -689,10 +714,10 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     var p = local ? new Promise(function (resolve, reject) {
       var run = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
       run[fn].apply(run, args);
-    }) : post({ fn: fn, args: args, session: stored(SESSION) });
+    }) : post({ fn: fn, args: args, session: stored(SESSION), book: S.book });
     return p.then(function (r) { done(); return r; }, function (e) {
       done();
-      if (e && e.auth) { store(SESSION, null); showConnect(e.message); }
+      if (e && e.auth) { store(SESSION, null); showSignIn(e.message); }
       throw e;
     });
   }
@@ -700,7 +725,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
   function fail(e) {
     if (e && e.auth) return;
     var m = (e && e.message) || String(e);
-    if (/^Unknown request/.test(m)) m = 'The cash book script is older than this app. Paste the latest Apps Script files and deploy a new version.';
+    if (/^Unknown request/.test(m)) m = 'The House script is older than this app. Paste the latest House script files and deploy a new version.';
     toast(m, true);
   }
 
@@ -748,7 +773,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     $('top').classList.toggle('hidden', view === 'detail');
     if (view === 'entry') { mountForm('page'); if (!$('date').value) $('date').value = S.today; }
     if (view === 'cats') renderCats();
-    if (view === 'settings') renderSettings();
+    if (view === 'settings') renderHouseSettings();
     if (view === 'txns') { window.scrollTo(0, S.listScroll || 0); return; }
     window.scrollTo(0, 0);
   }
@@ -964,7 +989,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     var side = function (x) { return f === 'recover' ? cn(x) < 0 : cn(x) > 0; }, out = [];
     hs.forEach(function (h) {
       if (!isRecov(h.head)) return;
-      var subs = h.subs.length ? h.subs.filter(side) : (side(h) ? [{ sub: '', credit: h.credit, debit: h.debit, net: cn(h) }] : []);
+      var subs = h.subs.length && !isOne(h.head) ? h.subs.filter(side) : (side(h) ? [{ sub: '', credit: h.credit, debit: h.debit, net: cn(h) }] : []);
       subs = subs.map(function (x) { return Object.assign({}, x, { net: cn(x) }); });
       if (!subs.length) return;
       var c = 0, dbt = 0, n = 0; subs.forEach(function (x) { c += x.credit; dbt += x.debit; n += x.net; });
@@ -1064,8 +1089,10 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
             '<span class="stripe" style="background:' + headColor(t.head) + '"></span>' +
             '<span class="main"><span class="desc">' + esc(t.desc || t.head || '(no description)') + '</span>' +
             '<span class="cat"><span class="hs">' + hs + '</span>' + (t.amt < 0 ? '<span class="mode-chip ret-chip">Return</span>' : '') +
+            (t.from ? '<span class="mode-chip from-chip">From ' + esc(t.from) + '</span>' : '') +
+            (t.by && S.me && t.by !== S.me.name ? '<span class="mode-chip from-chip">' + esc(t.by) + '</span>' : '') +
             (isCash(t.mode) ? '' : '<span class="mode-chip">' + esc(t.mode) + '</span>') +
-            (t.locked ? '<span class="lock" title="Audited">' + LOCK + '</span>' : '') + '</span></span>' +
+            (t.locked && t.why !== 'copy' ? '<span class="lock" title="' + (t.why === 'other' ? 'Read-only' : 'Audited') + '">' + LOCK + '</span>' : '') + '</span></span>' +
             '<span class="amt' + (isIn(t) ? ' in' : '') + '">' + sign(t) + '</span>' + CHEV + '</button>';
         }).join('') + '</div>';
     }).join('') + (r.total > r.rows.length ? '<div class="more">Showing the latest ' + r.rows.length + ' of ' + r.total + '. Search or filter to narrow down.</div>' : '');
@@ -1088,7 +1115,10 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
       f('Mode of payment', esc(t.mode) + (isCash(t.mode) ? '' : '<span class="hint">Not in the cash tally</span>')) +
       f('Amount', '<span class="big' + (isIn(t) ? ' in' : '') + '">' + sign(t) + '</span>') +
       (isRecov(t.head) ? f('Recoverable', 'Yes: to be recovered or paid back') : '') +
-      (t.locked ? f('Audited', '<span class="lock">' + LOCK + '</span> In an audited period, so it can\'t be changed.') : '');
+      (t.from ? f('Copied from', esc(t.from === 'House' ? 'the House book' : t.from + '\'s book') + '<span class="hint">Change it there and this copy follows.</span>') : '') +
+      (t.by ? f('Entered by', esc(t.by)) : '') +
+      (t.locked && t.why !== 'copy' ? f(t.why === 'other' ? 'Read-only' : 'Audited', '<span class="lock">' + LOCK + '</span> ' +
+        (t.why === 'other' ? 'Only ' + esc(t.by || 'the person who entered it') + ' or the admin can change it.' : 'In an audited period, so it can\'t be changed.')) : '');
     $('dEdit').classList.toggle('hidden', !!t.locked);
     $('dDel').classList.toggle('hidden', !!t.locked);
     $('dPrev').disabled = S.detail <= 0;
@@ -1163,7 +1193,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     var k = String(head || '').toLowerCase(), G = (S.lists && S.lists.groups) || {};
     return !!k && ['Credit', 'Debit'].some(function (t) { return (G[t] || []).some(function (g) { return g.recov && g.head.toLowerCase() === k; }); });
   }
-  function syncRecov() { $('recovField').classList.toggle('hidden', !isRecov($('head').value)); }
+  function syncRecov() { $('recovField').classList.toggle('hidden', !isRecov($('head').value)); syncLink(); }
   function setType(t, head, sub) {
     form.type = t;
     qa('#typeSeg button').forEach(function (b) { var on = b.dataset.type === t; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
@@ -1284,7 +1314,8 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
   qa('[data-list]').forEach(function (b) {
     b.addEventListener('click', function () { S.list = b.dataset.list; S.openSub = null; S.ren = null; qa('[data-list]').forEach(function (x) { x.classList.toggle('on', x === b); }); renderCats(); });
   });
-  function renderCats() {
+  function renderCats() { renderCats0(); lockCats(); }
+  function renderCats0() {
     var L = S.lists, t = S.list, box = $('hlist');
     $('newHead').placeholder = t === 'Mode' ? 'New payment mode, e.g. HDFC card' : 'New head';
     if (t === 'Mode') {
@@ -1439,45 +1470,195 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     }).catch(fail).then(function () { b.disabled = false; });
   });
 
-  // ---------- connecting this phone ----------
-  function showConnect(msg) {
+  // ---------- signing in (name + PIN) ----------
+  var LASTNAME = 'house.lastName', BOOKKEY = 'house.book';
+  function showSignIn(msg) {
     $('connect').classList.remove('hidden');
-    $('connectMsg').textContent = msg && !/not connected/.test(msg) ? msg : '';
-    setTimeout(function () { $('pairCode').focus(); }, 50);
+    $('connectMsg').textContent = msg && !/^Sign in to continue/.test(msg) ? msg : '';
+    $('signPin').value = '';
+    var last = stored(LASTNAME);
+    $('signName').innerHTML = '<option value="">Loading names…</option>';
+    post({ fn: 'members' }).then(function (names) {
+      $('signName').innerHTML = '<option value="">Choose your name</option>' + names.map(function (n) { return '<option' + (n === last ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+      (last && names.indexOf(last) >= 0 ? $('signPin') : $('signName')).focus();
+    }).catch(function (e) { $('signName').innerHTML = '<option value="">Could not load the names</option>'; $('connectMsg').textContent = e.message; });
   }
-  $('pairCode').addEventListener('input', function () {
-    var v = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-    this.value = v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v;
-  });
+  $('signPin').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); });
   $('connectForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var code = $('pairCode').value.replace(/[^A-Z0-9]/gi, '');
-    if (code.length !== 8) { $('connectMsg').textContent = 'The code has 8 letters and numbers.'; return; }
-    var b = $('pairBtn'); b.disabled = true; b.textContent = 'Connecting…'; $('connectMsg').textContent = '';
-    post({ fn: 'connect', code: code }).then(function (r) {
-      store(SESSION, r.session);
-      $('connect').classList.add('hidden'); $('pairCode').value = '';
+    var name = $('signName').value, pin = $('signPin').value;
+    if (!name) { $('connectMsg').textContent = 'Choose your name.'; $('signName').focus(); return; }
+    if (!/^\d{4,6}$/.test(pin)) { $('connectMsg').textContent = 'The PIN has 4 to 6 digits.'; $('signPin').focus(); return; }
+    var b = $('pairBtn'); b.disabled = true; b.textContent = 'Signing in…'; $('connectMsg').textContent = '';
+    post({ fn: 'login', name: name, pin: pin }).then(function (r) {
+      store(SESSION, r.session); store(LASTNAME, r.name);
+      $('connect').classList.add('hidden'); $('signPin').value = '';
+      S.book = 'mine'; store(BOOKKEY, 'mine'); S.view = 'dash'; show('dash');
       start();
-    }).catch(function (e) { $('connectMsg').textContent = e.message; })
-      .then(function () { b.disabled = false; b.textContent = 'Connect'; });
+    }).catch(function (e) { $('connectMsg').textContent = e.message; $('signPin').value = ''; $('signPin').focus(); })
+      .then(function () { b.disabled = false; b.textContent = 'Sign in'; });
   });
   $('unpairBtn').addEventListener('click', function () {
-    if (!window.confirm('Disconnect this phone? You will need a new code from the sheet to connect again.')) return;
-    store(SESSION, null); showConnect('');
+    if (!window.confirm('Sign out on this phone? You will need your PIN to sign in again.')) return;
+    store(SESSION, null); S.me = null; showSignIn('');
   });
+
+  // ---------- Mine / House ----------
+  S.book = stored(BOOKKEY) === 'house' ? 'house' : 'mine';
+  function isHouse() { return S.book === 'house'; }
+  function isAdmin() { return !!(S.me && S.me.admin); }
+  function syncBookSeg() {
+    qa('[data-book]').forEach(function (b) { var on = b.dataset.book === S.book; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  }
+  qa('[data-book]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.book === S.book) return;
+      S.book = b.dataset.book; store(BOOKKEY, S.book); syncBookSeg();
+      S.tx = { scope: 'period', type: '', head: '', sub: null, mode: '', q: '' };
+      S.drill = null; S.lfilter = null; S.ledgers = null; S.txData = null; S.openSub = null; S.ren = null;
+      if (S.view === 'detail' || S.view === 'entry') show('dash');
+      start();
+    });
+  });
+  // a head kept as one ledger (House in a member's book: the house owes you, or you owe the house, in total)
+  function isOne(head) {
+    var k = String(head || '').toLowerCase(), G = (S.lists && S.lists.groups) || {};
+    return ['Credit', 'Debit'].some(function (t) { return (G[t] || []).some(function (g) { return g.oneLedger && g.head.toLowerCase() === k; }); });
+  }
+  function fixedHead(head) {
+    var k = String(head || '').toLowerCase(), G = (S.lists && S.lists.groups) || {};
+    return ['Credit', 'Debit'].some(function (t) { return (G[t] || []).some(function (g) { return g.fixed && g.head.toLowerCase() === k; }); });
+  }
+  function sameNm(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+
+  // the line under the entry form: what else this entry records (the server makes the copies)
+  function linkText(type, head, sub, ret) {
+    if (!head || !S.me) return '';
+    var me = S.me.name, member = (S.members || []).filter(function (m) { return sameNm(m, sub); })[0];
+    var also = ret ? 'Also records this return in ' : 'Also records this in ';
+    if (isHouse()) {
+      if (!sameNm(head, 'Members') || !member) return '';
+      return also + member + '\'s book under House ▸ Settlement: ' + (type === 'Debit' ? 'the house pays ' + member + '.' : member + ' pays the house.');
+    }
+    if (sameNm(head, 'Transfers')) {
+      if (!member || sameNm(member, me)) return '';
+      return also + member + '\'s book as a ' + (type === 'Debit' ? 'credit: you give ' + member + ' this money.' : 'debit: ' + member + ' gives you this money.');
+    }
+    if (!sameNm(head, 'House') || !sub) return '';
+    if (sameNm(sub, 'Settlement')) {
+      return also + 'the House book: ' + (type === 'Debit' ? 'you pay the house (a repayment, or cash you give it).' : 'you take cash from the house (a loan, or the house paying you back).');
+    }
+    return also + 'the House book: ' + (type === 'Debit' ? 'the house spends this on ' + sub + ' and owes you this amount.' : 'you owe the house this amount.');
+  }
+  function syncLink() {
+    var head = $('head').value, t = linkText(form.type, head, $('sub').value, form.ret);
+    $('linkNote').textContent = t; $('linkNote').classList.toggle('hidden', !t);
+    if (t) $('recovField').classList.add('hidden');
+    var ro = isHouse() && !isAdmin();
+    var subRO = ro || (fixedHead(head) && !(isHouse() && sameNm(head, 'House')));
+    qa('#entryForm .plus').forEach(function (b) { b.classList.toggle('hidden', b.dataset.new === 'head' ? ro : subRO); });
+  }
+  $('sub').addEventListener('change', syncLink);
+  $('retSw').addEventListener('click', syncLink);
+
+  // ---------- Categories: shared heads are read-only ----------
+  function rm(x) { if (x.parentNode) x.parentNode.removeChild(x); }
+  function lockCats() {
+    var t = S.list, ro = isHouse() && !isAdmin();
+    $('newHead').parentNode.classList.toggle('hidden', ro);
+    $('catNote').textContent = ro ? 'The admin looks after the House book\'s heads and payment modes.'
+      : isHouse() ? 'Sub-heads under House show in every member\'s book. Members lists everyone in the House.'
+      : 'House and Transfers are shared: the admin looks after House\'s sub-heads, and Transfers lists the other members.';
+    if (t === 'Mode') { if (ro) qa('#hlist [data-del]').forEach(rm); return; }
+    var hs = S.lists.groups[t] || [];
+    qa('#hlist > li.hitem').forEach(function (li, i) {
+      var g = hs[i]; if (!g) return;
+      var headRO = ro || g.fixed, subsRO = ro || (g.fixed && !(isHouse() && sameNm(g.head, 'House')));
+      if (headRO) qa('[data-ren][data-sub=""], [data-recov], [data-delhead]', li).forEach(rm);
+      if (g.fixed) { var s = document.createElement('span'); s.className = 'builtin'; s.textContent = 'Shared'; li.querySelector('.hline').appendChild(s); }
+      if (subsRO) qa('[data-plus], .subs [data-ren], [data-delsub]', li).forEach(rm);
+    });
+  }
+
+  // ---------- Settings: starting cash, and the admin's member list ----------
+  function renderHouseSettings() {
+    var st = S.settings || {}, ro = isHouse() && !isAdmin();
+    $('openSec').classList.toggle('hidden', ro);
+    $('openAmt').value = st.initBal ? st.initBal : ''; $('openDate').value = st.initDate || S.today;
+    var locked = !!st.audited;
+    $('openAmt').disabled = locked; $('openDate').disabled = locked; $('openSave').disabled = locked;
+    $('openNote').textContent = locked ? 'This book has been audited, so its cash now carries forward from the last audit.'
+      : isHouse() ? 'The House\'s cash in hand on the day its book starts.' : 'Your cash in hand on the day your book starts.';
+    $('memSec').classList.toggle('hidden', !isAdmin());
+    if (isAdmin()) call('waMembers').then(renderMembers).catch(fail);
+  }
+  $('openSave').addEventListener('click', function () {
+    var b = this, amt = $('openAmt').value.trim() || '0', date = $('openDate').value;
+    if (!date) { toast('Choose the starting date.', true); return; }
+    b.disabled = true;
+    call('waSetOpening', amt, date).then(function (r) { S.dash = r.dash; S.settings = r.settings; renderDash(); renderHouseSettings(); toast('Starting cash saved'); })
+      .catch(fail).then(function () { b.disabled = !!(S.settings || {}).audited; });
+  });
+  function afterMembers(list) {
+    S.members = list.filter(function (m) { return m.active; }).map(function (m) { return m.name; });
+    renderMembers(list);
+    return call('waLists').then(function (l) { S.lists = l; syncTxControls(); });
+  }
+  function renderMembers(list) {
+    $('memList').innerHTML = list.map(function (m, i) {
+      var me = S.me && m.name === S.me.name;
+      return '<li><div class="txt"><b>' + esc(m.name) + (me ? ' (you)' : '') + '</b><small>' + (m.admin ? 'Admin' : 'Member') +
+        (m.active ? '' : ', switched off: cannot sign in') + '</small></div><div class="mem-ops">' +
+        '<button class="btn quiet sm" data-pin="' + i + '">New PIN</button>' +
+        (me ? '' : '<button class="switch" role="switch" aria-checked="' + !!m.active + '" data-act="' + i + '" aria-label="' + esc(m.name) + ' can sign in"><span class="knob"></span></button>' +
+          '<button class="icon-btn del" data-rmm="' + i + '" aria-label="Remove ' + esc(m.name) + '">' + TRASH + '</button>') + '</div></li>';
+    }).join('');
+    qa('#memList [data-pin]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = list[+b.dataset.pin], pin = window.prompt('New PIN for ' + m.name + ' (4 to 6 digits):', '');
+        if (pin == null) return;
+        call('waResetPin', m.name, pin).then(function (l) { renderMembers(l); toast('New PIN set for ' + m.name + (S.me && m.name === S.me.name ? '' : '; they are signed out on every phone')); }).catch(fail);
+      });
+    });
+    qa('#memList [data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = list[+b.dataset.act];
+        call('waSetActive', m.name, !m.active).then(function (l) { toast(m.name + (m.active ? ' is switched off' : ' can sign in again')); return afterMembers(l); }).catch(fail);
+      });
+    });
+    qa('#memList [data-rmm]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = list[+b.dataset.rmm];
+        if (!window.confirm('Remove ' + m.name + ' from the House? They are signed out, and their entries stay in the spreadsheet.')) return;
+        call('waRemoveMember', m.name).then(function (l) { toast('Removed ' + m.name); return afterMembers(l); }).catch(fail);
+      });
+    });
+  }
+  $('memAdd').addEventListener('click', function () {
+    var b = this, name = $('memName').value.trim(), pin = $('memPin').value.trim();
+    if (!name) { $('memName').focus(); return; }
+    b.disabled = true;
+    call('waAddMember', name, pin).then(function (l) { $('memName').value = ''; $('memPin').value = ''; toast('Added ' + name + '. Share the app link and their PIN with them.'); return afterMembers(l); })
+      .catch(fail).then(function () { b.disabled = false; });
+  });
+  $('memPin').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); });
 
   // ---------- start ----------
   function start() {
-    $('topSub').textContent = 'Loading…';
+    $('topSub').textContent = 'Loading…'; syncBookSeg();
     call('waInit').then(function (r) {
       S.lists = { groups: r.groups, colors: r.colors, modes: r.modes };
-      S.settings = r.settings || {};
+      S.settings = r.settings || {}; S.me = r.me; S.members = r.members || [];
       S.dash = r.dash; S.today = r.today; S.minDate = r.minDate; S.periods = r.periods;
+      var nm = isHouse() ? 'House' : S.me.name;
+      $('topName').textContent = nm; $('sideName').textContent = nm; $('meName').textContent = S.me.name;
+      $('auditBtn').closest('.sec').classList.toggle('hidden', isHouse() && !isAdmin()); // the admin audits the House book
       syncTxControls(); resetForm(); renderDash();
+      if (S.view === 'txns') loadTxns(); else if (S.view === 'ledger') loadLedgers(); else if (S.view === 'cats') renderCats(); else if (S.view === 'settings') renderHouseSettings();
     }).catch(function (e) { if (e && e.auth) return; $('topSub').textContent = 'Could not load'; fail(e); });
   }
-  if (local || stored(SESSION)) start(); else showConnect('');
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+  if (stored(SESSION)) start(); else showSignIn('');
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
 })();
 </script>
 </body>

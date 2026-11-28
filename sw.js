@@ -1,6 +1,6 @@
 // Keeps the app's own files on the phone so it opens instantly. The app's files are fetched fresh when online
 // (so updates show at once) and come from the cache when offline. Requests to the script are never cached.
-const CACHE = 'cashbook-v1';
+const CACHE = 'house-v1';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const LIBS = /^https:\/\/(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
