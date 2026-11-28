@@ -445,7 +445,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
             <span class="op">−</span><button class="term" data-go="Debit"><span>Cash out</span><span class="num" id="eOut">—</span></button>
             <div class="equals"><span class="lbl">Cash in hand</span><span class="closing" id="eClose">—</span></div>
           </div>
-          <div class="foot"><span id="eAudit"></span></div>
+          <div class="foot hidden"><span id="eAudit"></span></div>
         </div>
 
         <div class="sec">
@@ -840,7 +840,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     $('eIn').textContent = money(d.cashIn);
     $('eOut').textContent = money(d.cashOut);
     $('eClose').textContent = money(d.closing);
-    $('eAudit').textContent = d.lastAudit ? 'Last audit ' + fmtDate(d.lastAudit) : 'Not audited yet';
+    $('eAudit').textContent = '';
     $('recov').innerHTML = [
       ['recover', 'To recover', d.recoverPending],
       ['repay', 'To pay back', d.payPending],
@@ -858,7 +858,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
   qa('.eq button.term').forEach(function (b) {
     b.addEventListener('click', function () {
       var g = b.dataset.go;
-      S.tx = { scope: 'period', type: g === 'all' ? '' : g, head: '', mode: g === 'all' ? '' : 'Cash', q: '' };
+      S.tx = { scope: 'period', type: g === 'all' ? '' : g, head: '', mode: g === 'all' ? '' : 'Cash', q: '', cash: g !== 'all' };
       syncTxControls(); S.listScroll = 0; show('txns'); loadTxns();
     });
   });
@@ -1054,7 +1054,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
   qa('[data-ftype]').forEach(function (b) { b.addEventListener('click', function () { S.tx.type = b.dataset.ftype; syncTxControls(); loadTxns(); }); });
   $('fHead').addEventListener('change', function () { S.tx.head = this.value; S.tx.sub = null; syncTxControls(); loadTxns(); });
   $('ledgerChipX').addEventListener('click', function () { S.tx.sub = null; syncTxControls(); loadTxns(); });
-  $('fMode').addEventListener('change', function () { S.tx.mode = this.value; loadTxns(); });
+  $('fMode').addEventListener('change', function () { S.tx.mode = this.value; S.tx.cash = false; loadTxns(); });
   var qT;
   $('q').addEventListener('input', function () { S.tx.q = this.value; clearTimeout(qT); qT = setTimeout(loadTxns, 300); });
 
@@ -1072,7 +1072,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     if (sub) $('ledgerChipName').textContent = S.tx.head + ' ▸ ' + (S.tx.sub || '(no sub-head)');
   }
   function loadTxns() {
-    var f = { type: S.tx.type, head: S.tx.head, mode: S.tx.mode, q: S.tx.q };
+    var f = { type: S.tx.type, head: S.tx.head, mode: S.tx.mode, q: S.tx.q, cashOnly: !!S.tx.cash };
     if (S.tx.sub != null && S.tx.head) f.sub = S.tx.sub;
     if (S.tx.scope === 'period' && S.dash) { f.from = S.dash.start; f.to = S.dash.end; }
     return call('waTxns', f).then(function (r) { S.txData = r; renderTxns(); return r; }).catch(fail);
@@ -1565,7 +1565,7 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     $('linkNote').textContent = t; $('linkNote').classList.toggle('hidden', !t);
     if (t) $('recovField').classList.add('hidden');
     var ro = isHouse() && !isAdmin();
-    var subRO = ro || (fixedHead(head) && !(sameNm(head, 'House') && isAdmin()));
+    var subRO = fixedHead(head) ? !sameNm(head, 'House') : ro;
     qa('#entryForm .plus').forEach(function (b) { b.classList.toggle('hidden', b.dataset.new === 'head' ? ro : subRO); });
   }
   $('sub').addEventListener('change', syncLink);
@@ -1576,15 +1576,13 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
   function lockCats() {
     var t = S.list, ro = isHouse() && !isAdmin();
     $('newHead').parentNode.classList.toggle('hidden', ro);
-    $('catNote').textContent = ro ? 'The admin looks after the House book\'s heads and payment modes.'
-      : isHouse() ? 'Sub-heads under House show in every member\'s book. Members lists everyone in the House.'
-      : isAdmin() ? 'House and Transfers are shared. A House sub-head you change here changes for everyone; Transfers lists the other members.'
-      : 'House and Transfers are shared: the admin looks after House\'s sub-heads, and Transfers lists the other members.';
+    $('catNote').textContent = isHouse() ? '' : 'House and Transfers are shared. A House sub-head you change here changes for everyone; Transfers lists the other members.';
+    $('catNote').classList.toggle('hidden', isHouse());
     if (t === 'Mode') { if (ro) qa('#hlist [data-del]').forEach(rm); return; }
     var hs = S.lists.groups[t] || [];
     qa('#hlist > li.hitem').forEach(function (li, i) {
       var g = hs[i]; if (!g) return;
-      var headRO = ro || g.fixed, subsRO = ro || (g.fixed && !(sameNm(g.head, 'House') && isAdmin()));
+      var headRO = ro || g.fixed, subsRO = g.fixed ? !sameNm(g.head, 'House') : ro;
       if (headRO) qa('[data-ren][data-sub=""], [data-recov], [data-delhead]', li).forEach(rm);
       if (g.fixed) { var s = document.createElement('span'); s.className = 'builtin'; s.textContent = 'Shared'; li.querySelector('.hline').appendChild(s); }
       if (subsRO) qa('[data-plus], .subs [data-ren], [data-delsub]', li).forEach(rm);
