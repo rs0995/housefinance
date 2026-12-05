@@ -1539,6 +1539,11 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
     var k = String(head || '').toLowerCase(), G = (S.lists && S.lists.groups) || {};
     return ['Credit', 'Debit'].some(function (t) { return (G[t] || []).some(function (g) { return g.fixed && g.head.toLowerCase() === k; }); });
   }
+  // a House head: House, or a head added in the House book (shared with every book)
+  function sharedHead(head) {
+    var k = String(head || '').toLowerCase(), G = (S.lists && S.lists.groups) || {};
+    return ['Credit', 'Debit'].some(function (t) { return (G[t] || []).some(function (g) { return g.shared && g.head.toLowerCase() === k; }); });
+  }
   function sameNm(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
 
   // the line under the entry form: what else this entry records (the server makes the copies)
@@ -1554,19 +1559,19 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
       if (!member || sameNm(member, me)) return '';
       return also + member + '\'s book as a ' + (type === 'Debit' ? 'credit: you give ' + member + ' this money.' : 'debit: ' + member + ' gives you this money.');
     }
-    if (!sameNm(head, 'House') || !sub) return '';
+    if (!sharedHead(head) || (sameNm(head, 'House') && !sub)) return '';
     if (sameNm(sub, 'Settlement')) {
       return also + 'the House book: ' + (type === 'Debit' ? 'you pay the house (a repayment, or cash you give it).' : 'you take cash from the house (a loan, or the house paying you back).');
     }
-    return also + 'the House book: ' + (type === 'Debit' ? 'the house spends this on ' + sub + ' and owes you this amount.' : 'you owe the house this amount.');
+    return also + 'the House book: ' + (type === 'Debit' ? 'the house spends this on ' + (sub || head) + ' and owes you this amount.' : 'you owe the house this amount.');
   }
   function syncLink() {
     var head = $('head').value, t = linkText(form.type, head, $('sub').value, form.ret);
     $('linkNote').textContent = t; $('linkNote').classList.toggle('hidden', !t);
     if (t) $('recovField').classList.add('hidden');
-    var ro = isHouse() && !isAdmin();
-    var subRO = fixedHead(head) ? !sameNm(head, 'House') : ro;
-    qa('#entryForm .plus').forEach(function (b) { b.classList.toggle('hidden', b.dataset.new === 'head' ? ro : subRO); });
+    // anyone adds heads, and sub-heads under their own heads and the House heads (not Members, Transfers)
+    var subRO = fixedHead(head) && !sharedHead(head);
+    qa('#entryForm .plus').forEach(function (b) { b.classList.toggle('hidden', b.dataset.new === 'head' ? false : subRO); });
   }
   $('sub').addEventListener('change', syncLink);
   $('retSw').addEventListener('click', syncLink);
@@ -1575,15 +1580,17 @@ select:disabled, input:disabled { background-color: var(--mist); color: var(--mu
   function rm(x) { if (x.parentNode) x.parentNode.removeChild(x); }
   function lockCats() {
     var t = S.list, ro = isHouse() && !isAdmin();
-    $('newHead').parentNode.classList.toggle('hidden', ro);
-    $('catNote').textContent = isHouse() ? '' : 'House and Transfers are shared. A House sub-head you change here changes for everyone; Transfers lists the other members.';
+    // the House book's heads are everyone's; only its payment modes stay with the admin
+    $('newHead').parentNode.classList.toggle('hidden', ro && t === 'Mode');
+    $('catNote').textContent = isHouse() ? '' : 'Shared heads come from the House book. A sub-head you change under one changes for everyone; Transfers lists the other members.';
     $('catNote').classList.toggle('hidden', isHouse());
     if (t === 'Mode') { if (ro) qa('#hlist [data-del]').forEach(rm); return; }
     var hs = S.lists.groups[t] || [];
     qa('#hlist > li.hitem').forEach(function (li, i) {
       var g = hs[i]; if (!g) return;
-      var headRO = ro || g.fixed, subsRO = g.fixed ? !sameNm(g.head, 'House') : ro;
+      var headRO = g.fixed, subsRO = g.fixed && !g.shared;
       if (headRO) qa('[data-ren][data-sub=""], [data-recov], [data-delhead]', li).forEach(rm);
+      if (isHouse()) qa('[data-recov]', li).forEach(rm); // House heads are shared, never recoverable
       if (g.fixed) { var s = document.createElement('span'); s.className = 'builtin'; s.textContent = 'Shared'; li.querySelector('.hline').appendChild(s); }
       if (subsRO) qa('[data-plus], .subs [data-ren], [data-delsub]', li).forEach(rm);
       else qa('.subs [data-sub="Settlement"]', li).forEach(rm);
